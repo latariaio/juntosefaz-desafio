@@ -24,6 +24,12 @@ enum PaymentStatus {
   CANCELLED
 }
 
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  DEBIT_CARD
+}
+
 model Products {
   id          String @id @default(cuid())
   slug        String @unique
@@ -82,6 +88,10 @@ model Payments {
   idempotency_key String        @unique
   gateway_id      String?       @unique
   amount_cents    Int
+  method          PaymentMethod @default(PIX)
+  // do cartão só ficam estes dois dados, para exibir: o número e o CVV nunca chegam à API
+  card_brand      String?
+  card_last4      String?
   pix_code        String?
   status          PaymentStatus @default(PENDING)
 
