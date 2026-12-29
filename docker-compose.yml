@@ -37,8 +37,8 @@ services:
       POSTGRES_PASSWORD: loja
       POSTGRES_DB: loja
     ports:
-      # porta 5433 para não brigar com um PostgreSQL já instalado; só acessível na própria máquina
-      - "127.0.0.1:5433:5432"
+      # padrão 5433 para não brigar com um PostgreSQL já instalado; só acessível na própria máquina
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
