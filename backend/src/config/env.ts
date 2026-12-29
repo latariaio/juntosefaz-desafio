@@ -24,6 +24,8 @@ export const env = {
   GATEWAY_URL: process.env.GATEWAY_URL ?? 'https://www.juntosefaz.com.br/gateway/api/v1',
   TOKEN_GATEWAY: required('TOKEN_GATEWAY'),
   WEBHOOK_SECRET: secret('WEBHOOK_SECRET'),
+  // nome do proxy à frente da API (o nginx da loja no Docker). Vazio: não há proxy
+  PROXY_HOST: process.env.PROXY_HOST,
   // desligado por padrão: quem pode chamar o simulador consegue aprovar pagamentos
   ENABLE_SIMULATOR: process.env.ENABLE_SIMULATOR === 'true',
   WEBHOOK_URL: process.env.WEBHOOK_URL ?? `http://127.0.0.1:${PORT}/api/webhooks/gateway`,
