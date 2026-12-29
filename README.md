@@ -202,6 +202,8 @@ npm test
 
 Os testes da API não chamam o gateway real: a integração é substituída por um mock.
 
+O GitHub Actions (`.github/workflows/ci.yml`) roda o build e os testes da API a cada push na `main` e em pull requests.
+
 ## Produtos de exemplo
 
 A lista fica em `backend/src/database/seedProducts.ts`. O seed só cria o que falta (pelo `slug`), sem duplicar, apagar ou desfazer edições.
