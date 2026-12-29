@@ -4,9 +4,9 @@ import * as service from './service.js'
 
 export async function createPayment(req: Request, res: Response) {
   const idempotencyKey = IdempotencyKeySchema.parse(req.get('Idempotency-Key'))
-  const { order_id } = CreatePaymentSchema.parse(req.body ?? {})
+  const data = CreatePaymentSchema.parse(req.body ?? {})
 
-  const { payment, created } = await service.create(order_id, idempotencyKey)
+  const { payment, created } = await service.create(data, idempotencyKey)
 
   res.status(created ? 201 : 200).json({ data: payment })
 }

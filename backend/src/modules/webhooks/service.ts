@@ -18,5 +18,10 @@ export async function processEvent(event: GatewayEvent) {
 
   const processed = await repository.applyEvent(event.event_id, payment, transitions[event.status])
 
+  // cobrança substituída por outra forma de pagamento: não vale, mas alguém precisa conferir o estorno
+  if (!processed && event.status === 'approved' && payment.status === 'CANCELLED') {
+    console.warn(`Aprovação atrasada ignorada no pagamento ${payment.id}: conferir estorno no gateway.`)
+  }
+
   return { processed }
 }

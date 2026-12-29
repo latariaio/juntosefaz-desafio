@@ -2,6 +2,9 @@ import { z } from 'zod'
 import { env } from '../config/env.js'
 import { HttpError } from '../utils/errors/HttpError.js'
 
+import type { PaymentMethod } from '../generated/prisma/enums.js'
+
+const CardResponseSchema = z.object({ id: z.string() })
 const PixResponseSchema = z.object({ id: z.string(), pix_code: z.string() })
 
 // documentação: https://www.juntosefaz.com.br/gateway/docs
@@ -35,9 +38,35 @@ export async function createPixPayment({ amount_cents, reference }: { amount_cen
   }
 }
 
-export async function sendPaymentAction(gatewayId: string, action: 'approve' | 'decline' | 'cancel') {
+// o recurso /cards não recebe dados do cartão: só valor, forma e referência
+export async function createCardPayment({
+  amount_cents,
+  reference,
+  method,
+}: {
+  amount_cents: number
+  reference: string
+  method: Exclude<PaymentMethod, 'PIX'>
+}) {
   try {
-    await post(`/payments/${encodeURIComponent(gatewayId)}/${action}`)
+    const data = await post('/cards', {
+      amount: amount_cents / 100,
+      currency: 'BRL',
+      method: method.toLowerCase(),
+      reference,
+    })
+
+    return { gateway_id: CardResponseSchema.parse(data).id }
+  } catch (error) {
+    throw gatewayError(error, 'Não foi possível iniciar o pagamento. Tente novamente.')
+  }
+}
+
+export async function sendPaymentAction(gatewayId: string, action: 'approve' | 'decline' | 'cancel', method: PaymentMethod) {
+  // Pix e cartão são recursos diferentes no gateway
+  const resource = method === 'PIX' ? 'payments' : 'cards'
+  try {
+    await post(`/${resource}/${encodeURIComponent(gatewayId)}/${action}`)
   } catch (error) {
     throw gatewayError(error, 'Não foi possível atualizar o pagamento no gateway.')
   }

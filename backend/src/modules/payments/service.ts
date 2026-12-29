@@ -1,24 +1,42 @@
 import * as gateway from '../../gateway/juntosefaz.js'
 import { HttpError } from '../../utils/errors/HttpError.js'
 import * as repository from './repository.js'
+import type { CreatePaymentDTO } from './schema.js'
 
-export async function create(orderId: string, idempotencyKey: string) {
-  const { payment, isNew } = await repository.reservePayment(orderId, idempotencyKey)
+export async function create(data: CreatePaymentDTO, idempotencyKey: string) {
+  const replaceId = await cancelOtherMethod(data, idempotencyKey)
+  const { payment, isNew } = await repository.reservePayment(data, idempotencyKey, replaceId)
+  const { gateway_id, ...publicPayment } = payment
 
   if (!isNew) {
     // outra requisição ainda está falando com o gateway
-    if (!payment.pix_code) throw new HttpError(409, 'Pagamento em processamento. Aguarde.')
-    return { payment, created: false }
+    if (!gateway_id) throw new HttpError(409, 'Pagamento em processamento. Aguarde.')
+    return { payment: publicPayment, created: false }
   }
 
   try {
-    const pix = await gateway.createPixPayment({ amount_cents: payment.amount_cents, reference: orderId })
-    return { payment: await repository.savePix(payment.id, pix), created: true }
+    const charge = { amount_cents: payment.amount_cents, reference: data.order_id }
+    const result =
+      data.method === 'PIX'
+        ? await gateway.createPixPayment(charge)
+        : await gateway.createCardPayment({ ...charge, method: data.method })
+    return { payment: await repository.saveCharge(payment.id, result), created: true }
   } catch (error) {
     // nada foi cobrado: libera a chave para uma nova tentativa
     await repository.removePayment(payment.id)
     throw error
   }
+}
+
+// troca de forma de pagamento: o anterior é cancelado no gateway antes de criar o novo
+async function cancelOtherMethod({ order_id, method }: CreatePaymentDTO, idempotencyKey: string) {
+  const pending = await repository.findPendingPayment(order_id)
+  if (!pending?.gateway_id || pending.method === method) return
+  // chave repetida não troca nada: a reserva decide o que responder
+  if (await repository.findPaymentByKey(idempotencyKey)) return
+
+  await gateway.sendPaymentAction(pending.gateway_id, 'cancel', pending.method)
+  return pending.id
 }
 
 export async function findById(id: string) {

@@ -14,7 +14,7 @@ export async function simulate(paymentId: string, action: SimulatorAction) {
   if (!payment?.gateway_id) throw new HttpError(404, 'Pagamento não encontrado.')
   if (payment.status !== 'PENDING') throw new HttpError(409, 'Pagamento já finalizado.')
 
-  await gateway.sendPaymentAction(payment.gateway_id, action)
+  await gateway.sendPaymentAction(payment.gateway_id, action, payment.method)
   await deliverWebhook({
     event_id: `evt_${crypto.randomUUID()}`,
     gateway_id: payment.gateway_id,

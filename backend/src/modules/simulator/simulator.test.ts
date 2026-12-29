@@ -61,7 +61,7 @@ test.each([
 
   expect(res.status).toBe(200)
   expect(res.body.data.status).toBe(paymentStatus)
-  expect(sendAction).toHaveBeenCalledWith(payment.gateway_id, action)
+  expect(sendAction).toHaveBeenCalledWith(payment.gateway_id, action, 'PIX')
   const order = await prisma.orders.findUniqueOrThrow({ where: { id: payment.order_id } })
   expect(order.status).toBe(orderStatus)
 })
