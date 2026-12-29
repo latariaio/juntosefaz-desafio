@@ -12,4 +12,6 @@ export const env = {
   PORT: Number(process.env.PORT ?? 3000),
   CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   DATABASE_URL: required('DATABASE_URL'),
+  GATEWAY_URL: process.env.GATEWAY_URL ?? 'https://www.juntosefaz.com.br/gateway/api/v1',
+  TOKEN_GATEWAY: required('TOKEN_GATEWAY'),
 }

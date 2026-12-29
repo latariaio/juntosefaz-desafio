@@ -1,6 +1,10 @@
 services:
   api:
     build: ./backend
+    # token do gateway vem do backend/.env
+    env_file:
+      - path: ./backend/.env
+        required: false
     environment:
       DATABASE_URL: postgresql://loja:loja@db:5432/loja
       PORT: 3000

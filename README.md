@@ -6,6 +6,8 @@ Em desenvolvimento. Por enquanto: base da API e banco de dados.
 
 ### Só com Docker
 
+Antes, crie o `backend/.env` a partir do `.env.example` e preencha `TOKEN_GATEWAY`.
+
 ```bash
 docker compose up --build
 ```
@@ -19,7 +21,7 @@ Requisitos: Node.js 22.18+ e Docker.
 ```bash
 docker compose up -d --wait db
 cd backend
-cp -n .env.example .env
+cp -n .env.example .env   # preencha TOKEN_GATEWAY
 npm install
 npm run db:migrate
 npm run db:generate
@@ -36,6 +38,8 @@ npm run dev
 | GET | /api/products/:slug | Detalhe de um produto |
 | POST | /api/orders | Cria um pedido (o preço vem do banco) |
 | GET | /api/orders/:id | Andamento de um pedido |
+| POST | /api/payments | Gera o Pix do pedido (cabeçalho `Idempotency-Key`) |
+| GET | /api/payments/:id | Estado do pagamento |
 
 ```bash
 curl -X POST http://localhost:3000/api/orders -H 'Content-Type: application/json' -d '{"product_slug":"ebook-node","customer_name":"Maria Teste","customer_email":"maria@example.com"}'
@@ -51,3 +55,7 @@ Com o banco no ar e o seed aplicado:
 cd backend
 npm test
 ```
+
+## Pagamento
+
+Gateway: Juntos Se Faz (sandbox). O backend cria o Pix em `POST /payments` do gateway com o valor do pedido; o token fica só no servidor. O sandbox não guarda estado (a consulta sempre volta `pending`) e não envia webhooks, então o estado válido é o do nosso banco.
