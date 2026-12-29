@@ -9,7 +9,15 @@ Loja de produtos digitais (e-books, cursos, templates) feita para o desafio de D
 | este | API, banco de dados e Docker Compose |
 | [juntosefaz-desafio-frontend](https://github.com/latariaio/juntosefaz-desafio-frontend) | loja em Vue |
 
-Não há versão hospedada: o projeto roda localmente.
+## Projeto no ar
+
+| O quê | Endereço |
+| --- | --- |
+| Loja | _ainda não publicado_ |
+| API | _ainda não publicado_ |
+| Documentação (Swagger) | _ainda não publicado_ |
+
+Enquanto isso, o projeto roda localmente (veja [Como rodar](#como-rodar)). Para publicar, veja [Publicação](#publicação-ambiente-de-testes).
 
 ## Tecnologias e por que
 
@@ -37,7 +45,7 @@ backend/src/
   modules/       um por assunto: products, orders, payments, webhooks, simulator
                  (router, controller, service, repository, schema)
   gateway/       única parte que conhece a API do gateway
-  middlewares/   tratamento central de erros
+  middlewares/   tratamento central de erros e limite de requisições
   database/      Prisma e seed
   docs/          OpenAPI
 ```
@@ -139,7 +147,7 @@ O Swagger em `/api/docs` traz todas as rotas com exemplos de requisição e resp
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | GET | /api/health | API e banco no ar |
-| GET | /api/products | Lista os produtos |
+| GET | /api/products | Lista os produtos (`?search=` e `?category=` são opcionais) |
 | GET | /api/products/:slug | Detalhe de um produto |
 | POST | /api/orders | Cria um pedido (o preço vem do banco) |
 | GET | /api/orders/:id | Andamento de um pedido |
@@ -187,7 +195,7 @@ O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`),
 - o estado válido é o do nosso banco;
 - o **formato do webhook** é desta aplicação, não do gateway;
 - o **simulador** (`ENABLE_SIMULATOR=true`) faz o papel do gateway: executa `approve`, `decline` ou `cancel` nele e envia o webhook assinado para a própria API. Os botões "Aprovar", "Recusar" e "Cancelar" da loja usam essa rota. Quem chama o simulador consegue aprovar pagamentos, então ele não deve ser ligado em produção;
-- as categorias e as listas "O que você recebe" da loja são textos de exemplo.
+- as listas "O que você recebe" e as capas da loja são textos e desenhos de exemplo.
 
 ## Segurança
 
@@ -196,12 +204,17 @@ O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`),
 - `Idempotency-Key` e trava de linha no pedido evitam cobrança duplicada.
 - Webhook com HMAC, limite de 5 minutos, evento processado uma vez, valor conferido, e pagamento finalizado não muda.
 - Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos. A contagem fica em memória. No Docker, o nginx da loja informa o IP do visitante, e a API só aceita essa informação quando a chamada vem dele.
+- Cabeçalhos de segurança com Helmet, e CORS liberado só para o endereço da loja (`CORS_ORIGIN`).
 - Entradas validadas, corpo limitado a 32 KB e erros internos não vão para o cliente.
 - A consulta do pedido não devolve nome nem e-mail.
 
 ### Limitações conhecidas
 
-Sem login, sem cabeçalhos de segurança (como os do Helmet) e sem histórico de pedidos.
+Sem login e sem histórico de pedidos.
+
+- Se um produto for retirado da loja com o checkout aberto, o pedido é recusado até a página ser recarregada.
+- Se o pagamento for recusado ou cancelado, o carrinho já foi esvaziado: é preciso escolher os produtos de novo.
+- Fora do `localhost`, a loja precisa de HTTPS para gerar o Pix (o navegador só libera a geração da chave de idempotência em endereço seguro).
 
 ### Alertas do `npm install`
 
@@ -210,6 +223,41 @@ Sem login, sem cabeçalhos de segurança (como os do Helmet) e sem histórico de
 - O npm 11 também avisa que bloqueou scripts de instalação. O projeto funciona mesmo assim.
 
 Esses números são de 29/12/2026 e podem mudar. Não é preciso rodar `npm audit fix --force`.
+
+## Publicação (ambiente de testes)
+
+A loja vai para o Cloudflare Workers e a API, com o banco, para um servidor AWS Lightsail. O passo a passo da loja está no [README do front-end](https://github.com/latariaio/juntosefaz-desafio-frontend). Aqui fica a API.
+
+```
+navegador -> loja (Cloudflare Workers)
+          -> API (HTTPS, Caddy) -> Express -> PostgreSQL   (docker-compose.prod.yml)
+```
+
+### No servidor (uma vez)
+
+1. Instalar o Docker com o plugin Compose, e dar ao usuário do deploy permissão para usá-lo (grupo `docker`). O build roda no servidor, então reserve ao menos 1 GB de memória livre ou crie swap.
+2. No firewall do Lightsail, liberar as portas 80 e 443. O banco não é exposto.
+3. Apontar o domínio da API para o IP fixo do servidor. Se o DNS for no Cloudflare, deixe o registro como **DNS only**: com o proxy ligado, o limite de requisições passaria a contar o IP do Cloudflare.
+4. Criar `~/loja-testes/.env` a partir de [`deploy/.env.example`](deploy/.env.example). Nele ficam o domínio, o endereço da loja (`CORS_ORIGIN`), a senha do banco, o token do gateway e o segredo do webhook.
+
+Se o servidor já tiver um proxy nas portas 80 e 443, deixe `COMPOSE_PROFILES` vazio e aponte o proxy para `127.0.0.1:3000` (ou `API_PORT`). Nesse caso, todos os visitantes dividem o mesmo limite de requisições.
+
+### No GitHub
+
+Em Settings > Secrets and variables > Actions, criar os segredos:
+
+| Segredo | Valor |
+| --- | --- |
+| `DEPLOY_HOST` | IP ou domínio do servidor |
+| `DEPLOY_USER` | usuário do SSH |
+| `DEPLOY_SSH_KEY` | chave privada criada só para o deploy (a pública vai em `~/.ssh/authorized_keys` no servidor) |
+| `DEPLOY_KNOWN_HOSTS` | saída de `ssh-keyscan SEU_SERVIDOR`, conferida com a chave do servidor |
+
+Com os quatro configurados, cada push na `main` que passar no CI envia o código e sobe a API, aplicando as migrations e o seed (`.github/workflows/deploy.yml`). Sem eles, o deploy é pulado sem erro. O primeiro deploy acontece no push seguinte à configuração (ou reexecutando o CI da `main`).
+
+### Simulador no ambiente publicado
+
+O sandbox do gateway não permite pagar o Pix. Com `ENABLE_SIMULATOR=false` (padrão), nenhum pedido chega a "pago". Com `true`, qualquer visitante aprova ou recusa pagamentos de teste. Como nenhum valor é cobrado, ligar faz sentido em um ambiente de demonstração com dados fictícios, e nunca em um com cobrança real. Para os botões aparecerem, a loja também precisa de `VITE_ENABLE_SIMULATOR=true`.
 
 ## Testes
 
@@ -227,7 +275,7 @@ npm test
 
 Os testes da API não chamam o gateway real: a integração é substituída por um mock.
 
-O GitHub Actions (`.github/workflows/ci.yml`) roda o build e os testes da API a cada push na `main` e em pull requests.
+O GitHub Actions (`.github/workflows/ci.yml`) roda o build e os testes da API a cada push na `main` e em pull requests. O deploy só roda depois dele (veja [Publicação](#publicação-ambiente-de-testes)).
 
 ## Produtos de exemplo
 
