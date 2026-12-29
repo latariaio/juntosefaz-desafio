@@ -16,10 +16,10 @@ export async function processEvent(event: GatewayEvent) {
 
   if (payment.amount_cents !== event.amount_cents) throw new HttpError(422, 'Valor diferente do cobrado.')
 
-  const processed = await repository.applyEvent(event.event_id, payment, transitions[event.status])
+  const { processed, status } = await repository.applyEvent(event.event_id, payment, transitions[event.status])
 
   // cobrança substituída por outra forma de pagamento: não vale, mas alguém precisa conferir o estorno
-  if (!processed && event.status === 'approved' && payment.status === 'CANCELLED') {
+  if (!processed && event.status === 'approved' && status === 'CANCELLED') {
     console.warn(`Aprovação atrasada ignorada no pagamento ${payment.id}: conferir estorno no gateway.`)
   }
 

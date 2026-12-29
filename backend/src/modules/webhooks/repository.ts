@@ -11,21 +11,29 @@ export function applyEvent(
   next: { payment: PaymentStatus; order: OrderStatus },
 ) {
   return prisma.$transaction(async (tx) => {
+    // pedido primeiro, na mesma ordem da criação de pagamento: assim um espera o outro sem travar os dois
+    await tx.$queryRaw`SELECT id FROM orders WHERE id = ${payment.order_id} FOR UPDATE`
+    const current = await tx.payments.findUniqueOrThrow({
+      where: { id: payment.id },
+      select: { status: true },
+    })
+    const ignored = { processed: false, status: current.status }
+
     // evento repetido não entra de novo (o id é a chave primária)
     const { count: isNew } = await tx.webhook_events.createMany({
       data: { id: eventId, payment_id: payment.id },
       skipDuplicates: true,
     })
-    if (!isNew) return false
+    if (!isNew) return ignored
 
     // só sai de PENDING: um pagamento finalizado nunca muda de estado
     const { count } = await tx.payments.updateMany({
       where: { id: payment.id, status: 'PENDING' },
       data: { status: next.payment },
     })
-    if (!count) return false
+    if (!count) return ignored
 
     await tx.orders.update({ where: { id: payment.order_id }, data: { status: next.order } })
-    return true
-  })
+    return { processed: true, status: next.payment }
+  }, { maxWait: 10_000, timeout: 10_000 })
 }

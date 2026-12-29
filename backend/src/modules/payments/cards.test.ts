@@ -193,3 +193,13 @@ test('o simulador aprova um pagamento com cartão', async () => {
   expect(sendAction).toHaveBeenCalledWith(expect.stringMatching(/^cards_/), 'approve', 'CREDIT_CARD')
   expect(await orderStatus(orderId)).toBe('PAID')
 })
+
+test('webhook chegando junto com a troca de forma não trava o banco', async () => {
+  for (let round = 0; round < 30; round++) {
+    const orderId = await createOrder()
+    const pix = (await pay(orderId)).body.data
+    const [hook, change] = await Promise.all([webhook(pix.id, 'declined'), pay(orderId, credit)])
+
+    expect([hook.status, change.status]).not.toContain(500)
+  }
+}, 30_000)
