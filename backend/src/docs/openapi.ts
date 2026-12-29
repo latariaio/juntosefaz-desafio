@@ -66,7 +66,7 @@ export const openapi = {
     title: 'Loja Digital - API',
     version: '1.0.0',
     description:
-      'Loja de produtos digitais com pagamento Pix no gateway Juntos Se Faz (sandbox). Valores em centavos. Sucesso: `{ data }`. Erro: `{ status, message }`.',
+      'Loja de produtos digitais com pagamento Pix no gateway Juntos Se Faz (sandbox). Valores em centavos. Sucesso: `{ data }`. Erro: `{ status, message }`. Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos (resposta 429).',
   },
   servers: [{ url: '/api' }],
   paths: {

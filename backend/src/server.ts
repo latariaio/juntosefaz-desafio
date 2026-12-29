@@ -5,6 +5,7 @@ import swaggerUi from 'swagger-ui-express'
 import { env } from './config/env.js'
 import { openapi } from './docs/openapi.js'
 import { errorHandler } from './middlewares/errorHandler.js'
+import { apiLimiter } from './middlewares/rateLimit.js'
 import apiRouter from './routes/api.routes.js'
 
 export const app = express()
@@ -18,7 +19,7 @@ app.use(express.json({ limit: '32kb', verify: (req, _res, body) => void ((req as
 app.get('/api/docs.json', (_req, res) => void res.json(openapi))
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi))
 
-app.use('/api', apiRouter)
+app.use('/api', apiLimiter, apiRouter)
 
 app.use((_req, res) => {
   res.status(404).json({ status: 404, message: 'Rota não encontrada.' })

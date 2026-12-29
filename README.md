@@ -178,12 +178,13 @@ O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`),
 - O preço nunca vem do navegador.
 - `Idempotency-Key` e trava de linha no pedido evitam cobrança duplicada.
 - Webhook com HMAC, limite de 5 minutos, evento processado uma vez, valor conferido, e pagamento finalizado não muda.
+- Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos. A contagem fica em memória, e atrás de um proxy (como o nginx da loja no Docker) os acessos dividem o mesmo IP.
 - Entradas validadas, corpo limitado a 32 KB e erros internos não vão para o cliente.
 - A consulta do pedido não devolve nome nem e-mail.
 
 ### Limitações conhecidas
 
-Sem login, sem limite de requisições, sem cabeçalhos de segurança (como os do Helmet) e sem histórico de pedidos. O `npm audit` aponta alertas em dependências do pacote do Prisma; a correção automática exigiria o Prisma 8.
+Sem login, sem cabeçalhos de segurança (como os do Helmet) e sem histórico de pedidos. O `npm audit` aponta alertas em dependências do pacote do Prisma; a correção automática exigiria o Prisma 8.
 
 ## Testes
 
