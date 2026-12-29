@@ -1,0 +1,31 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://loja:loja@db:5432/loja
+      PORT: 3000
+      CORS_ORIGIN: http://localhost:5173
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: loja
+      POSTGRES_PASSWORD: loja
+      POSTGRES_DB: loja
+    ports:
+      # porta 5433 para não brigar com um PostgreSQL já instalado; só acessível na própria máquina
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "loja"]
+      interval: 3s
+      retries: 10
+
+volumes:
+  pgdata:

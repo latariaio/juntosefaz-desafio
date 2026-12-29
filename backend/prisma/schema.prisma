@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Valores em centavos (inteiro) para não ter erro de arredondamento
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  FAILED
+  CANCELLED
+}
+
+model Products {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  description String
+  price_cents Int
+
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime? // exclusão lógica
+
+  orders Orders[]
+
+  @@map("products")
+}
+
+model Orders {
+  id             String      @id @default(cuid())
+  product_id     String
+  customer_name  String
+  customer_email String
+  total_cents    Int
+  status         OrderStatus @default(PENDING)
+
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  product  Products   @relation(fields: [product_id], references: [id])
+  payments Payments[]
+
+  @@index([customer_email])
+  @@map("orders")
+}
+
+model Payments {
+  id              String        @id @default(cuid())
+  order_id        String
+  // evita cobrança duplicada quando a mesma requisição é repetida
+  idempotency_key String        @unique
+  gateway_id      String?
+  amount_cents    Int
+  pix_code        String?
+  status          PaymentStatus @default(PENDING)
+
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  order Orders @relation(fields: [order_id], references: [id])
+
+  @@index([order_id])
+  @@map("payments")
+}
