@@ -44,7 +44,7 @@ backend/src/
 
 ## Como rodar
 
-Requisitos: Docker e Git. Para desenvolver, também Node.js 22.18+.
+Requisitos: Docker e Git. Para desenvolver, também Node.js 22.22.2 ou mais novo na linha 22 (ou 24.15+, ou 26+): os testes da loja pedem essa versão. Os contêineres e o GitHub Actions usam o Node 22.
 
 ### 1. Baixar os dois repositórios
 
@@ -77,6 +77,7 @@ No `backend/.env`, preencha:
 | `CORS_ORIGIN` | origem autorizada a chamar a API (padrão `http://localhost:5173`) | não |
 | `ENABLE_SIMULATOR` | liga o simulador de pagamento (**mock**). Desligado por padrão | não |
 | `GATEWAY_URL` | endereço da API do gateway | não |
+| `PROXY_HOST` | proxy à frente da API, de quem se aceita o IP do visitante (o Docker Compose define) | não |
 
 ### 3a. Tudo com Docker
 
@@ -114,6 +115,22 @@ npm run dev
 ```
 
 O banco do Docker fica em `localhost:5433` (usuário, senha e banco: `loja`). Para criar uma migration nova, use `npm run db:migrate`.
+
+### Portas ocupadas
+
+O projeto usa as portas 3000 (API), 5173 (loja) e 5433 (banco). Para mudar no Docker, informe as variáveis antes do comando:
+
+```bash
+API_PORT=3001 WEB_PORT=5174 DB_PORT=5434 docker compose --profile web up --build
+```
+
+Ao desenvolver:
+
+- **banco:** suba com `DB_PORT=5434 docker compose up -d --wait db` e use a mesma porta em `DATABASE_URL`, no `backend/.env`;
+- **API:** mude `PORT` no `backend/.env` e inicie a loja com `API_PROXY=http://localhost:3001 npm run dev`;
+- **loja:** `npm run dev -- --port 5174`.
+
+Se você rodou antes o passo 3a, encerre-o (`Ctrl+C` ou `docker compose --profile web down`) para liberar as portas.
 
 ## Documentação da API
 
@@ -178,13 +195,21 @@ O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`),
 - O preço nunca vem do navegador.
 - `Idempotency-Key` e trava de linha no pedido evitam cobrança duplicada.
 - Webhook com HMAC, limite de 5 minutos, evento processado uma vez, valor conferido, e pagamento finalizado não muda.
-- Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos. A contagem fica em memória, e atrás de um proxy (como o nginx da loja no Docker) os acessos dividem o mesmo IP.
+- Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos. A contagem fica em memória. No Docker, o nginx da loja informa o IP do visitante, e a API só aceita essa informação quando a chamada vem dele.
 - Entradas validadas, corpo limitado a 32 KB e erros internos não vão para o cliente.
 - A consulta do pedido não devolve nome nem e-mail.
 
 ### Limitações conhecidas
 
-Sem login, sem cabeçalhos de segurança (como os do Helmet) e sem histórico de pedidos. O `npm audit` aponta alertas em dependências do pacote do Prisma; a correção automática exigiria o Prisma 8.
+Sem login, sem cabeçalhos de segurança (como os do Helmet) e sem histórico de pedidos.
+
+### Alertas do `npm install`
+
+- **API:** o `npm audit` aponta 4 alertas altos, todos vindos de dependências do pacote `prisma`. A correção automática exigiria o Prisma 8.
+- **Loja:** 17 alertas (7 moderados e 10 altos), vindos de dependências de `shadcn-vue`, `@vue/test-utils` e do Vite, usadas para gerar componentes, testar e compilar. O nginx entrega só os arquivos já compilados.
+- O npm 11 também avisa que bloqueou scripts de instalação. O projeto funciona mesmo assim.
+
+Esses números são de 29/12/2026 e podem mudar. Não é preciso rodar `npm audit fix --force`.
 
 ## Testes
 
