@@ -1,7 +1,7 @@
 services:
   api:
     build: ./backend
-    # token do gateway vem do backend/.env
+    # token do gateway e segredo do webhook vêm do backend/.env
     env_file:
       - path: ./backend/.env
         required: false

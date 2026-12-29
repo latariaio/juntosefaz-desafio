@@ -14,4 +14,5 @@ export const env = {
   DATABASE_URL: required('DATABASE_URL'),
   GATEWAY_URL: process.env.GATEWAY_URL ?? 'https://www.juntosefaz.com.br/gateway/api/v1',
   TOKEN_GATEWAY: required('TOKEN_GATEWAY'),
+  WEBHOOK_SECRET: required('WEBHOOK_SECRET'),
 }

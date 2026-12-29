@@ -9,7 +9,8 @@ export const app = express()
 
 app.use(cors({ origin: env.CORS_ORIGIN }))
 if (env.NODE_ENV !== 'test') app.use(morgan('dev'))
-app.use(express.json({ limit: '32kb' }))
+// guarda o corpo original, necessário para conferir a assinatura do webhook
+app.use(express.json({ limit: '32kb', verify: (req, _res, body) => void ((req as express.Request).rawBody = body) }))
 
 app.use('/api', apiRouter)
 

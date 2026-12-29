@@ -6,7 +6,7 @@ Em desenvolvimento. Por enquanto: base da API e banco de dados.
 
 ### Só com Docker
 
-Antes, crie o `backend/.env` a partir do `.env.example` e preencha `TOKEN_GATEWAY`.
+Antes, crie o `backend/.env` a partir do `.env.example` e preencha `TOKEN_GATEWAY` e `WEBHOOK_SECRET`.
 
 ```bash
 docker compose up --build
@@ -21,7 +21,7 @@ Requisitos: Node.js 22.18+ e Docker.
 ```bash
 docker compose up -d --wait db
 cd backend
-cp -n .env.example .env   # preencha TOKEN_GATEWAY
+cp -n .env.example .env   # preencha TOKEN_GATEWAY e WEBHOOK_SECRET
 npm install
 npm run db:migrate
 npm run db:generate
@@ -40,6 +40,7 @@ npm run dev
 | GET | /api/orders/:id | Andamento de um pedido |
 | POST | /api/payments | Gera o Pix do pedido (cabeçalho `Idempotency-Key`) |
 | GET | /api/payments/:id | Estado do pagamento |
+| POST | /api/webhooks/gateway | Recebe o resultado do pagamento (assinado) |
 
 ```bash
 curl -X POST http://localhost:3000/api/orders -H 'Content-Type: application/json' -d '{"product_slug":"ebook-node","customer_name":"Maria Teste","customer_email":"maria@example.com"}'
@@ -59,3 +60,9 @@ npm test
 ## Pagamento
 
 Gateway: Juntos Se Faz (sandbox). O backend cria o Pix em `POST /payments` do gateway com o valor do pedido; o token fica só no servidor. O sandbox não guarda estado (a consulta sempre volta `pending`) e não envia webhooks, então o estado válido é o do nosso banco.
+
+O webhook usa um formato próprio desta aplicação:
+
+- Cabeçalhos `X-Webhook-Timestamp` (segundos) e `X-Webhook-Signature` (HMAC-SHA256 de `timestamp.corpo` com `WEBHOOK_SECRET`, em hexadecimal).
+- Corpo `{ "event_id", "gateway_id", "status", "amount_cents" }`, com `status` igual a `approved`, `declined`, `failed` ou `cancelled`.
+- Evento repetido não é processado de novo, pagamento finalizado não muda de estado e valor diferente do cobrado é recusado.
