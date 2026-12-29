@@ -1,5 +1,6 @@
 import cors from 'cors'
 import express from 'express'
+import helmet from 'helmet'
 import morgan from 'morgan'
 import swaggerUi from 'swagger-ui-express'
 import { env } from './config/env.js'
@@ -10,6 +11,8 @@ import apiRouter from './routes/api.routes.js'
 
 export const app = express()
 
+// cabeçalhos de segurança. O HTTPS é do proxy, então não forçamos a troca de http para https
+app.use(helmet({ contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } } }))
 app.use(cors({ origin: env.CORS_ORIGIN }))
 if (env.NODE_ENV !== 'test') app.use(morgan('dev'))
 // guarda o corpo original, necessário para conferir a assinatura do webhook
