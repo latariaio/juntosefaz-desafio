@@ -64,7 +64,7 @@ model Payments {
   order_id        String
   // evita cobrança duplicada quando a mesma requisição é repetida
   idempotency_key String        @unique
-  gateway_id      String?
+  gateway_id      String?       @unique
   amount_cents    Int
   pix_code        String?
   status          PaymentStatus @default(PENDING)
@@ -73,8 +73,18 @@ model Payments {
   updated_at DateTime  @updatedAt
   deleted_at DateTime?
 
-  order Orders @relation(fields: [order_id], references: [id])
+  order  Orders           @relation(fields: [order_id], references: [id])
+  events webhook_events[]
 
   @@index([order_id])
   @@map("payments")
+}
+
+// eventos de webhook já processados
+model webhook_events {
+  id         String   @id
+  payment_id String
+  created_at DateTime @default(now())
+
+  payment Payments @relation(fields: [payment_id], references: [id])
 }
