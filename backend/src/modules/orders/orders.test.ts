@@ -7,11 +7,12 @@ const createdIds: string[] = []
 
 // apaga só os pedidos criados pelos testes
 afterAll(async () => {
+  await prisma.orderItems.deleteMany({ where: { order_id: { in: createdIds } } })
   await prisma.orders.deleteMany({ where: { id: { in: createdIds } } })
   await prisma.$disconnect()
 })
 
-const validOrder = { product_slug: 'ebook-node', customer_name: 'Maria Teste', customer_email: 'maria@example.com' }
+const validOrder = { product_slugs: ['ebook-node'], customer_name: 'Maria Teste', customer_email: 'maria@example.com' }
 
 async function createOrder(body: object) {
   const res = await request(app).post('/api/orders').send(body)
@@ -27,8 +28,38 @@ test('cria um pedido pendente com o preço do banco', async () => {
   expect(res.body.data).toMatchObject({
     status: 'PENDING',
     total_cents: 3990,
-    product: { slug: 'ebook-node', name: 'E-book: APIs com Node.js' },
+    items: [{ slug: 'ebook-node', name: 'E-book: APIs com Node.js', price_cents: 3990 }],
   })
+})
+
+test('soma vários produtos com os preços do banco', async () => {
+  const res = await createOrder({ ...validOrder, product_slugs: ['ebook-node', 'curso-sql'] })
+
+  expect(res.status).toBe(201)
+  expect(res.body.data.total_cents).toBe(3990 + 8990)
+  expect(res.body.data.items.map((i: { slug: string }) => i.slug)).toEqual(['curso-sql', 'ebook-node'])
+})
+
+test('o pedido guarda o preço do momento da compra', async () => {
+  const created = await createOrder(validOrder)
+  await prisma.products.update({ where: { slug: 'ebook-node' }, data: { price_cents: 4990 } })
+  try {
+    const res = await request(app).get(`/api/orders/${created.body.data.id}`)
+
+    expect(res.body.data.items[0].price_cents).toBe(3990)
+  } finally {
+    await prisma.products.update({ where: { slug: 'ebook-node' }, data: { price_cents: 3990 } })
+  }
+})
+
+test.each([
+  ['lista vazia', []],
+  ['produto repetido', ['ebook-node', 'ebook-node']],
+])('recusa %s', async (_caso, product_slugs) => {
+  const res = await createOrder({ ...validOrder, product_slugs })
+
+  expect(res.status).toBe(400)
+  expect(res.body.errors[0].field).toBe('product_slugs')
 })
 
 test('consulta um pedido sem expor os dados do comprador', async () => {
@@ -37,11 +68,11 @@ test('consulta um pedido sem expor os dados do comprador', async () => {
 
   expect(res.status).toBe(200)
   expect(res.body.data).toEqual(created.body.data)
-  expect(Object.keys(res.body.data).sort()).toEqual(['created_at', 'id', 'product', 'status', 'total_cents'])
+  expect(Object.keys(res.body.data).sort()).toEqual(['created_at', 'id', 'items', 'status', 'total_cents'])
 })
 
 test('recusa dados inválidos apontando os campos', async () => {
-  const res = await createOrder({ product_slug: 'ebook-node', customer_name: '  a ', customer_email: 'nao-e-email' })
+  const res = await createOrder({ product_slugs: ['ebook-node'], customer_name: '  a ', customer_email: 'nao-e-email' })
 
   expect(res.status).toBe(400)
   expect(res.body.errors.map((e: { field: string }) => e.field).sort()).toEqual(['customer_email', 'customer_name'])
@@ -54,7 +85,7 @@ test('requisição sem corpo responde 400', async () => {
 })
 
 test('produto inexistente responde 404', async () => {
-  const res = await createOrder({ ...validOrder, product_slug: 'nao-existe' })
+  const res = await createOrder({ ...validOrder, product_slugs: ['ebook-node', 'nao-existe'] })
 
   expect(res.status).toBe(404)
   expect(res.body.message).toBe('Produto não encontrado.')

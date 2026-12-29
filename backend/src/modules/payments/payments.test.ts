@@ -21,6 +21,7 @@ beforeEach(() => {
 
 afterAll(async () => {
   await prisma.payments.deleteMany({ where: { order_id: { in: orderIds } } })
+  await prisma.orderItems.deleteMany({ where: { order_id: { in: orderIds } } })
   await prisma.orders.deleteMany({ where: { id: { in: orderIds } } })
   await prisma.$disconnect()
 })
@@ -28,7 +29,7 @@ afterAll(async () => {
 async function createOrder() {
   const res = await request(app)
     .post('/api/orders')
-    .send({ product_slug: 'ebook-node', customer_name: 'Maria Teste', customer_email: 'maria@example.com' })
+    .send({ product_slugs: ['ebook-node'], customer_name: 'Maria Teste', customer_email: 'maria@example.com' })
   orderIds.push(res.body.data.id)
   return res.body.data.id as string
 }

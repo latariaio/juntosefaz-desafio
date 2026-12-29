@@ -2,7 +2,12 @@ import { z } from 'zod'
 
 // campos fora daqui (preço, status) são descartados pelo Zod
 export const CreateOrderSchema = z.object({
-  product_slug: z.string('Informe o produto.').regex(/^[a-z0-9-]+$/, 'Produto inválido.'),
+  product_slugs: z
+    .array(z.string().regex(/^[a-z0-9-]+$/, 'Produto inválido.'), 'Informe os produtos.')
+    .min(1, 'Escolha pelo menos um produto.')
+    .max(20, 'Produtos demais.')
+    // produto digital: uma unidade de cada
+    .refine((slugs) => new Set(slugs).size === slugs.length, 'Produto repetido.'),
   customer_name: z
     .string('Informe o nome.')
     .trim()

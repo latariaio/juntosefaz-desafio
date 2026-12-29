@@ -11,3 +11,11 @@ export async function findBySlug(slug: string) {
 
   return product
 }
+
+// todos precisam existir e estar ativos
+export async function findManyBySlugs(slugs: string[]) {
+  const products = await repository.findActiveProductsBySlugs(slugs)
+  if (products.length !== slugs.length) throw new HttpError(404, 'Produto não encontrado.')
+
+  return products
+}

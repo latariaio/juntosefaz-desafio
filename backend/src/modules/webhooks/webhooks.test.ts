@@ -11,6 +11,7 @@ const eventIds: string[] = []
 afterAll(async () => {
   await prisma.webhook_events.deleteMany({ where: { id: { in: eventIds } } })
   await prisma.payments.deleteMany({ where: { order_id: { in: orderIds } } })
+  await prisma.orderItems.deleteMany({ where: { order_id: { in: orderIds } } })
   await prisma.orders.deleteMany({ where: { id: { in: orderIds } } })
   await prisma.$disconnect()
 })
@@ -19,7 +20,7 @@ afterAll(async () => {
 async function createPayment() {
   const product = await prisma.products.findUniqueOrThrow({ where: { slug: 'ebook-node' } })
   const order = await prisma.orders.create({
-    data: { product_id: product.id, customer_name: 'Maria Teste', customer_email: 'maria@example.com', total_cents: 3990 },
+    data: { items: { create: { product_id: product.id, price_cents: 3990 } }, customer_name: 'Maria Teste', customer_email: 'maria@example.com', total_cents: 3990 },
   })
   orderIds.push(order.id)
 

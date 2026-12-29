@@ -36,7 +36,7 @@ npm run dev
 | GET | /api/health | API e banco no ar |
 | GET | /api/products | Lista os produtos |
 | GET | /api/products/:slug | Detalhe de um produto |
-| POST | /api/orders | Cria um pedido (o preço vem do banco) |
+| POST | /api/orders | Cria um pedido com um ou mais produtos (o preço vem do banco) |
 | GET | /api/orders/:id | Andamento de um pedido |
 | POST | /api/payments | Gera o Pix do pedido (cabeçalho `Idempotency-Key`) |
 | GET | /api/payments/:id | Estado do pagamento |
@@ -44,7 +44,7 @@ npm run dev
 | POST | /api/simulator/payments/:id | **Mock**: aprova, recusa ou cancela um pagamento |
 
 ```bash
-curl -X POST http://localhost:3000/api/orders -H 'Content-Type: application/json' -d '{"product_slug":"ebook-node","customer_name":"Maria Teste","customer_email":"maria@example.com"}'
+curl -X POST http://localhost:3000/api/orders -H 'Content-Type: application/json' -d '{"product_slugs":["ebook-node","curso-sql"],"customer_name":"Maria Teste","customer_email":"maria@example.com"}'
 ```
 
 Respostas com sucesso vêm em `{ "data": ... }` e erros em `{ "status": ..., "message": ... }`.
@@ -74,4 +74,14 @@ Como o sandbox não envia webhooks, com `ENABLE_SIMULATOR=true` a API faz esse p
 
 ```bash
 curl -X POST http://localhost:3000/api/simulator/payments/ID_DO_PAGAMENTO -H 'Content-Type: application/json' -d '{"action":"approve"}'
+```
+
+## Pedidos
+
+Um pedido tem um ou mais produtos, uma unidade de cada (são digitais). O preço de cada item é gravado na compra.
+
+```json
+{ "data": { "id": "...", "status": "PENDING", "total_cents": 12980, "created_at": "...",
+  "items": [ { "slug": "curso-sql", "name": "Curso: SQL na prática", "price_cents": 8990 },
+             { "slug": "ebook-node", "name": "E-book: APIs com Node.js", "price_cents": 3990 } ] } }
 ```

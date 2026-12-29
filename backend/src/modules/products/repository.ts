@@ -10,3 +10,7 @@ export function findActiveProducts() {
 export function findActiveProductBySlug(slug: string) {
   return prisma.products.findFirst({ where: { slug, deleted_at: null }, select: publicFields })
 }
+
+export function findActiveProductsBySlugs(slugs: string[]) {
+  return prisma.products.findMany({ where: { slug: { in: slugs }, deleted_at: null }, select: publicFields })
+}

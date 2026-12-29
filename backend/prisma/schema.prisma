@@ -35,14 +35,13 @@ model Products {
   updated_at DateTime  @updatedAt
   deleted_at DateTime? // exclusão lógica
 
-  orders Orders[]
+  order_items OrderItems[]
 
   @@map("products")
 }
 
 model Orders {
   id             String      @id @default(cuid())
-  product_id     String
   customer_name  String
   customer_email String
   total_cents    Int
@@ -52,11 +51,27 @@ model Orders {
   updated_at DateTime  @updatedAt
   deleted_at DateTime?
 
-  product  Products   @relation(fields: [product_id], references: [id])
+  items    OrderItems[]
   payments Payments[]
 
   @@index([customer_email])
   @@map("orders")
+}
+
+model OrderItems {
+  id         String @id @default(cuid())
+  order_id   String
+  product_id String
+  // preço na hora da compra: mudar o produto depois não altera o pedido
+  price_cents Int
+
+  created_at DateTime @default(now())
+
+  order   Orders   @relation(fields: [order_id], references: [id])
+  product Products @relation(fields: [product_id], references: [id])
+
+  @@unique([order_id, product_id])
+  @@map("order_items")
 }
 
 model Payments {
