@@ -65,7 +65,8 @@ cp backend/.env.example backend/.env
 No `backend/.env`, preencha:
 
 - `TOKEN_GATEWAY`: crie uma conta no [gateway](https://www.juntosefaz.com.br/gateway/conta?tab=cadastro), ative o acesso e copie o token de staging.
-- `WEBHOOK_SECRET`: qualquer segredo longo, por exemplo o resultado de `openssl rand -hex 32`.
+- `WEBHOOK_SECRET`: pelo menos 32 caracteres, por exemplo o resultado de `openssl rand -hex 32`. A API não sobe com o valor de exemplo.
+- `ENABLE_SIMULATOR=true`: necessário para aprovar, recusar e cancelar o Pix durante o teste (**mock**). Use só no seu computador.
 
 | Variável | Para que serve | Obrigatória |
 | --- | --- | --- |
@@ -74,7 +75,7 @@ No `backend/.env`, preencha:
 | `WEBHOOK_SECRET` | assina e confere o webhook | sim |
 | `PORT` | porta da API (padrão 3000) | não |
 | `CORS_ORIGIN` | origem autorizada a chamar a API (padrão `http://localhost:5173`) | não |
-| `ENABLE_SIMULATOR` | liga o simulador de pagamento (**mock**). Desligado se não for `true`; o `.env.example` liga para testes | não |
+| `ENABLE_SIMULATOR` | liga o simulador de pagamento (**mock**). Desligado por padrão | não |
 | `GATEWAY_URL` | endereço da API do gateway | não |
 
 ### 3a. Tudo com Docker
