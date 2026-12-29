@@ -127,3 +127,11 @@ test('a mesma chave em dois pedidos ao mesmo tempo dá 409, não 500', async () 
     expect(results.map((r) => r.status).sort()).toEqual([201, 409])
   }
 })
+
+test('200 pagamentos simultâneos no mesmo pedido não dão erro 500', async () => {
+  const orderId = await createOrder()
+  const results = await Promise.all(Array.from({ length: 200 }, () => pay(orderId)))
+
+  expect(results.filter((r) => r.status === 500)).toEqual([])
+  expect(createPix).toHaveBeenCalledTimes(1)
+}, 30_000)

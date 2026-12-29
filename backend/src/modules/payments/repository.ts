@@ -10,6 +10,9 @@ const ABANDONED_AFTER_MS = 60_000
 // Reserva o pagamento antes de chamar o gateway. A trava na linha do pedido faz
 // requisições simultâneas passarem uma de cada vez, evitando cobrança duplicada.
 export function reservePayment(orderId: string, idempotencyKey: string) {
+  // em pico, as requisições esperam a vez em vez de desistir em 2 segundos
+  const options = { maxWait: 10_000, timeout: 10_000 }
+
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId} FOR UPDATE`
 
@@ -43,7 +46,7 @@ export function reservePayment(orderId: string, idempotencyKey: string) {
       select: publicFields,
     })
     return { payment, isNew: true }
-  }).catch((error) => {
+  }, options).catch((error) => {
     // a trava é por pedido: a mesma chave em dois pedidos só é barrada pelo índice único
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       throw new HttpError(409, 'Idempotency-Key já usada em outro pedido.')
