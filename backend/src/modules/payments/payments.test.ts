@@ -117,3 +117,13 @@ test('consulta o pagamento', async () => {
   expect(res.status).toBe(200)
   expect(res.body.data).toEqual(created.body.data)
 })
+
+test('a mesma chave em dois pedidos ao mesmo tempo dá 409, não 500', async () => {
+  for (let i = 0; i < 5; i++) {
+    const key = crypto.randomUUID()
+    const [a, b] = [await createOrder(), await createOrder()]
+    const results = await Promise.all([pay(a, key), pay(b, key)])
+
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409])
+  }
+})

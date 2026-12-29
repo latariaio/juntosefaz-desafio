@@ -1,4 +1,5 @@
 import { prisma } from '../../database/prisma.js'
+import { Prisma } from '../../generated/prisma/client.js'
 import { HttpError } from '../../utils/errors/HttpError.js'
 
 const publicFields = { id: true, order_id: true, status: true, amount_cents: true, pix_code: true, created_at: true }
@@ -42,6 +43,12 @@ export function reservePayment(orderId: string, idempotencyKey: string) {
       select: publicFields,
     })
     return { payment, isNew: true }
+  }).catch((error) => {
+    // a trava é por pedido: a mesma chave em dois pedidos só é barrada pelo índice único
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw new HttpError(409, 'Idempotency-Key já usada em outro pedido.')
+    }
+    throw error
   })
 }
 
