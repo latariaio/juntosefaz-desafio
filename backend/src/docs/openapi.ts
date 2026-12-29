@@ -116,7 +116,11 @@ export const openapi = {
         tags: ['Pedidos'],
         summary: 'Andamento de um pedido (não expõe dados do comprador)',
         parameters: [path('id', order.id)],
-        responses: { 200: ok('PENDING, PAID, FAILED ou CANCELLED', order), 404: fail(404, 'Pedido não encontrado.') },
+        responses: {
+          200: ok('PENDING, PAID, FAILED ou CANCELLED', order),
+          400: invalid('id', 'Pedido inválido.'),
+          404: fail(404, 'Pedido não encontrado.'),
+        },
       },
     },
     '/payments': {
@@ -167,6 +171,7 @@ export const openapi = {
         ),
         responses: {
           200: ok('processed é false para evento repetido ou pagamento já finalizado', { processed: true }),
+          400: invalid('status', 'Status inválido.'),
           401: fail(401, 'Assinatura inválida.'),
           404: fail(404, 'Pagamento não encontrado.'),
           422: fail(422, 'Valor diferente do cobrado.'),

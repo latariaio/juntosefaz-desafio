@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { text } from '../../utils/text.js'
 
 export const CreatePaymentSchema = z.object({
-  order_id: z.string('Informe o pedido.').max(40, 'Pedido inválido.'),
+  order_id: text('Informe o pedido.').max(40, 'Pedido inválido.'),
 })
 
 export const IdempotencyKeySchema = z
@@ -10,5 +11,5 @@ export const IdempotencyKeySchema = z
   .max(100, 'Idempotency-Key muito longa.')
 
 export const PaymentParamsSchema = z.object({
-  id: z.string().max(40, 'Pagamento inválido.'),
+  id: text().max(40, 'Pagamento inválido.'),
 })

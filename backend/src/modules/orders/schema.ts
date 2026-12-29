@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { text } from '../../utils/text.js'
 
 // campos fora daqui (preço, status) são descartados pelo Zod
 export const CreateOrderSchema = z.object({
@@ -8,8 +9,7 @@ export const CreateOrderSchema = z.object({
     .max(20, 'Produtos demais.')
     // produto digital: uma unidade de cada
     .refine((slugs) => new Set(slugs).size === slugs.length, 'Produto repetido.'),
-  customer_name: z
-    .string('Informe o nome.')
+  customer_name: text('Informe o nome.')
     .trim()
     .min(3, 'Informe o nome completo.')
     .max(100, 'Nome muito longo.'),
@@ -19,5 +19,5 @@ export const CreateOrderSchema = z.object({
 export type CreateOrderDTO = z.infer<typeof CreateOrderSchema>
 
 export const OrderParamsSchema = z.object({
-  id: z.string().max(40, 'Pedido inválido.'),
+  id: text().max(40, 'Pedido inválido.'),
 })
