@@ -4,6 +4,14 @@ Em desenvolvimento. Por enquanto: base da API e banco de dados.
 
 ## Como rodar
 
+O front-end (Vue 3) fica em um repositório próprio, [juntosefaz-desafio-frontend](https://github.com/latariaio/juntosefaz-desafio-frontend), clonado dentro da pasta `frontend/`:
+
+```bash
+git clone https://github.com/latariaio/juntosefaz-desafio-frontend.git frontend
+```
+
+Com o Docker, `docker compose up --build` sobe o banco e a API, e `docker compose --profile web up --build` sobe também a loja.
+
 ### Só com Docker
 
 Antes, crie o `backend/.env` a partir do `.env.example` e preencha `TOKEN_GATEWAY` e `WEBHOOK_SECRET`.
@@ -85,3 +93,12 @@ Um pedido tem um ou mais produtos, uma unidade de cada (são digitais). O preço
   "items": [ { "slug": "curso-sql", "name": "Curso: SQL na prática", "price_cents": 8990 },
              { "slug": "ebook-node", "name": "E-book: APIs com Node.js", "price_cents": 3990 } ] } }
 ```
+
+## Produtos de exemplo
+
+A lista fica em `backend/src/database/seedProducts.ts`. O seed só cria o que falta (pelo `slug`), então pode rodar várias vezes sem duplicar, apagar ou desfazer edições.
+
+- Desenvolvimento: `npm run db:seed`
+- Produção, depois do `npm run build` (não precisa de dependências de desenvolvimento): `npm run db:seed:prod`
+- Docker Compose: roda sozinho ao subir a API.
+
