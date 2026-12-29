@@ -2,7 +2,7 @@
 
 Objetivo: loja pequena de produtos digitais com checkout e Pix no gateway Juntos Se Faz (sandbox), para o desafio Fullstack Pleno. Entrega até 31/12/2026 23h59 (Brasília).
 
-Decisões: Express + TypeScript, PostgreSQL + Prisma, Vue 3 + Tailwind + shadcn-vue, Docker Compose. Código simples, um módulo por assunto (router, controller, service, repository, schema). Sem login e sem i18n, que o desafio não exige. Um produto por pedido (sem carrinho). Commits convencionais em português.
+Decisões: Express + TypeScript, PostgreSQL + Prisma, Vue 3 + Tailwind + shadcn-vue, Docker Compose. Código simples, um módulo por assunto (router, controller, service, repository, schema). Sem login e sem i18n, que o desafio não exige. O pedido aceita um ou mais produtos (carrinho), uma unidade de cada. Commits convencionais em português.
 
 Alternativas consideradas: SQL direto (trocado por Prisma, mais produtivo); Pagsmile (cadastro pode atrasar a entrega).
 
