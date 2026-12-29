@@ -41,15 +41,17 @@ test('soma vários produtos com os preços do banco', async () => {
 })
 
 test('o pedido guarda o preço do momento da compra', async () => {
-  const created = await createOrder(validOrder)
-  await prisma.products.update({ where: { slug: 'ebook-node' }, data: { price_cents: 4990 } })
-  try {
-    const res = await request(app).get(`/api/orders/${created.body.data.id}`)
+  // produto próprio: mudar o preço de um do seed atrapalha os testes que rodam em paralelo
+  const slug = `teste-preco-${crypto.randomUUID()}`
+  await prisma.products.create({ data: { slug, name: 'Produto de teste', description: 'Teste', price_cents: 1000 } })
+  const created = await createOrder({ ...validOrder, product_slugs: [slug] })
+  await prisma.products.update({ where: { slug }, data: { price_cents: 2000 } })
 
-    expect(res.body.data.items[0].price_cents).toBe(3990)
-  } finally {
-    await prisma.products.update({ where: { slug: 'ebook-node' }, data: { price_cents: 3990 } })
-  }
+  const res = await request(app).get(`/api/orders/${created.body.data.id}`)
+
+  expect(res.body.data.items[0].price_cents).toBe(1000)
+  await prisma.orderItems.deleteMany({ where: { product: { slug } } })
+  await prisma.products.delete({ where: { slug } })
 })
 
 test.each([

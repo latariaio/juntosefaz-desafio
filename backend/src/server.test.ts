@@ -31,7 +31,7 @@ describe('produtos (usa os dados do seed)', () => {
     const res = await request(app).get('/api/products')
 
     expect(res.status).toBe(200)
-    expect(res.body.data).toHaveLength(3)
+    expect(res.body.data.length).toBeGreaterThanOrEqual(12)
     expect(Object.keys(res.body.data[0]).sort()).toEqual(['description', 'id', 'name', 'price_cents', 'slug'])
   })
 

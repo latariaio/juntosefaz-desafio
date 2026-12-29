@@ -16,4 +16,4 @@ USER node
 EXPOSE 3000
 
 # aplica as migrations, cadastra os produtos e sobe a API
-CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed && node dist/index.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node dist/database/seed.js && node dist/index.js"]
