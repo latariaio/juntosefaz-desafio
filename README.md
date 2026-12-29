@@ -207,7 +207,7 @@ O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`),
 - **o pagamento com cartão é uma simulação**: nenhum cartão é validado nem cobrado, e a escolha entre crédito e débito é registrada por esta aplicação (e enviada no campo `method`);
 - o estado válido é o do nosso banco;
 - o **formato do webhook** é desta aplicação, não do gateway;
-- o **simulador** (`ENABLE_SIMULATOR=true`) faz o papel do gateway: executa `approve`, `decline` ou `cancel` nele e envia o webhook assinado para a própria API. Os botões "Aprovar", "Recusar" e "Cancelar" da loja usam essa rota, no Pix e no cartão. Quem chama o simulador consegue aprovar pagamentos, então ele não deve ser ligado em produção;
+- o **simulador** (`ENABLE_SIMULATOR=true`) faz o papel do gateway: executa `approve`, `decline` ou `cancel` nele e envia o webhook assinado para a própria API. Os botões "Aprovar", "Recusar" e "Cancelar" da loja usam essa rota, no Pix e no cartão. Quem chama o simulador consegue aprovar pagamentos, então ele só fica ligado em ambiente local ou de demonstração, nunca com cobrança real;
 - as listas "O que você recebe" e as capas da loja são textos e desenhos de exemplo.
 
 ## Segurança
@@ -271,7 +271,9 @@ Com os quatro configurados, cada push na `main` que passar no CI envia o código
 
 ### Simulador no ambiente publicado
 
-O sandbox do gateway não permite pagar o Pix nem cobrar um cartão. Com `ENABLE_SIMULATOR=false` (padrão), nenhum pedido chega a "pago". Com `true`, qualquer visitante aprova ou recusa pagamentos de teste. Como nenhum valor é cobrado, ligar faz sentido em um ambiente de demonstração com dados fictícios, e nunca em um com cobrança real. Para os botões aparecerem, a loja também precisa de `VITE_ENABLE_SIMULATOR=true`.
+**O ambiente publicado é uma demonstração: use apenas dados fictícios. Nenhum valor é cobrado.**
+
+O sandbox do gateway não permite pagar o Pix nem cobrar um cartão, então o simulador fica **ligado** na demonstração (`ENABLE_SIMULATOR=true` no [`deploy/.env.example`](deploy/.env.example)). Sem ele, nenhum pedido chegaria a "pago". Com ele, qualquer visitante aprova ou recusa pagamentos de teste, por isso ele nunca deve ser ligado onde houver cobrança real. Para os botões aparecerem, a loja também precisa da variável `VITE_ENABLE_SIMULATOR=true` no GitHub do front-end.
 
 ## Testes
 
