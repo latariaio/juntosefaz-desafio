@@ -25,6 +25,9 @@ const payment = {
   order_id: order.id,
   status: 'PENDING',
   amount_cents: 12980,
+  method: 'PIX',
+  card_brand: null,
+  card_last4: null,
   pix_code: 'SIMULATED_PIX_NOT_PAYABLE_payments_49c7ac8c8433d3fb',
   created_at: '2026-12-29T11:23:01.954Z',
 }
@@ -143,11 +146,36 @@ export const openapi = {
     '/payments': {
       post: {
         tags: ['Pagamentos'],
-        summary: 'Gera o Pix do pedido no gateway',
+        summary: 'Cria o pagamento do pedido no gateway: Pix, crédito ou débito',
+        description:
+          'Sem `method`, vale PIX. No cartão, envie em `card` só a bandeira e os 4 últimos dígitos: número e CVV não são aceitos. Com chave nova e outra forma, o pagamento pendente anterior é cancelado.',
         parameters: [
           header('Idempotency-Key', 'Repetir a chave devolve o mesmo pagamento, sem nova cobrança', crypto.randomUUID()),
         ],
-        requestBody: body({ order_id: order.id }, { order_id: text }),
+        requestBody: {
+          required: true,
+          content: json(
+            { order_id: order.id, method: 'CREDIT_CARD', card: { brand: 'visa', last4: '4242' } },
+            {
+              type: 'object',
+              required: ['order_id'],
+              properties: {
+                order_id: text,
+                method: { type: 'string', enum: ['PIX', 'CREDIT_CARD', 'DEBIT_CARD'], default: 'PIX' },
+                card: {
+                  type: 'object',
+                  description: 'Obrigatório no cartão',
+                  required: ['brand', 'last4'],
+                  additionalProperties: false,
+                  properties: {
+                    brand: { type: 'string', enum: ['visa', 'mastercard', 'amex', 'elo', 'hipercard', 'other'] },
+                    last4: { type: 'string', pattern: '^\\d{4}$' },
+                  },
+                },
+              },
+            },
+          ),
+        },
         responses: {
           201: ok('Pagamento criado', payment),
           200: ok('Pagamento que já existia', payment),

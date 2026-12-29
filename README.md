@@ -1,6 +1,6 @@
-# Loja Digital: checkout com Pix (desafio Juntos Se Faz)
+# Loja Digital: checkout com Pix e cartão (desafio Juntos Se Faz)
 
-Loja de produtos digitais (e-books, cursos, templates) feita para o desafio de Desenvolvedor Fullstack Pleno. A pessoa escolhe um ou mais produtos, informa nome e e-mail, recebe um Pix e acompanha o pedido até ser aprovado, recusado ou cancelado.
+Loja de produtos digitais (e-books, cursos, templates) feita para o desafio de Desenvolvedor Fullstack Pleno. A pessoa escolhe um ou mais produtos, informa nome e e-mail, paga com Pix, cartão de crédito ou débito e acompanha o pedido até ser aprovado, recusado ou cancelado.
 
 **Ambiente de testes:** nenhum valor é cobrado. Use apenas dados fictícios.
 
@@ -74,7 +74,7 @@ No `backend/.env`, preencha:
 
 - `TOKEN_GATEWAY`: crie uma conta no [gateway](https://www.juntosefaz.com.br/gateway/conta?tab=cadastro), ative o acesso e copie o token de staging.
 - `WEBHOOK_SECRET`: pelo menos 32 caracteres, por exemplo o resultado de `openssl rand -hex 32`. A API não sobe com o valor de exemplo.
-- `ENABLE_SIMULATOR=true`: necessário para aprovar, recusar e cancelar o Pix durante o teste (**mock**). Use só no seu computador.
+- `ENABLE_SIMULATOR=true`: necessário para aprovar, recusar e cancelar o pagamento durante o teste (**mock**). Use só no seu computador.
 
 | Variável | Para que serve | Obrigatória |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ O Swagger em `/api/docs` traz todas as rotas com exemplos de requisição e resp
 | GET | /api/products/:slug | Detalhe de um produto |
 | POST | /api/orders | Cria um pedido (o preço vem do banco) |
 | GET | /api/orders/:id | Andamento de um pedido |
-| POST | /api/payments | Gera o Pix do pedido (cabeçalho `Idempotency-Key`) |
+| POST | /api/payments | Cria o pagamento: Pix, crédito ou débito (cabeçalho `Idempotency-Key`) |
 | GET | /api/payments/:id | Estado do pagamento |
 | POST | /api/webhooks/gateway | Recebe o resultado do pagamento (assinado) |
 | POST | /api/simulator/payments/:id | **Mock**: aprova, recusa ou cancela |
@@ -177,7 +177,7 @@ Sucesso vem em `{ "data": ... }` e erro em `{ "status": ..., "message": ... }` (
 Gateway escolhido: **Juntos Se Faz** (staging), por ser o gateway da própria empresa e ter documentação aberta.
 
 1. `POST /api/orders` cria o pedido (`PENDING`) com os preços do banco.
-2. `POST /api/payments` reserva o pagamento no banco e chama `POST /payments` do gateway, que devolve o código Pix.
+2. `POST /api/payments` reserva o pagamento no banco e chama o gateway: `POST /payments` para Pix, que devolve o código, ou `POST /cards` para crédito e débito.
 3. O resultado chega por `POST /api/webhooks/gateway`, assinado.
 4. A loja consulta o pedido até ele sair de `PENDING`.
 
@@ -188,19 +188,33 @@ Gateway escolhido: **Juntos Se Faz** (staging), por ser o gateway da própria em
 | `failed` | `FAILED` | `FAILED` (pode tentar de novo) |
 | `cancelled` | `CANCELLED` | `CANCELLED` |
 
+### Formas de pagamento
+
+O corpo de `POST /api/payments` aceita `method` (`PIX`, que é o padrão, `CREDIT_CARD` ou `DEBIT_CARD`) e, no cartão, `card` com a bandeira e os 4 últimos dígitos:
+
+```json
+{ "order_id": "...", "method": "CREDIT_CARD", "card": { "brand": "visa", "last4": "4242" } }
+```
+
+- O número completo, a validade e o CVV ficam no navegador. A API recusa campos a mais em `card` e não guarda esses dados.
+- Um pedido tem no máximo um pagamento pendente. Ao trocar a forma, o anterior é cancelado no gateway antes. Uma aprovação atrasada dele é ignorada e registrada no log, para conferência de estorno.
+- Não há parcelamento.
+
 ### O que é simulado (mock)
 
-O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`), **não envia webhooks** e o Pix **não pode ser pago**. Por isso:
+O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`), **não envia webhooks** e o Pix **não pode ser pago**. No cartão é igual: o recurso `/cards` não recebe número, validade ou CVV, não diferencia crédito de débito e não faz cobrança. Por isso:
 
+- **o pagamento com cartão é uma simulação**: nenhum cartão é validado nem cobrado, e a escolha entre crédito e débito é registrada por esta aplicação (e enviada no campo `method`);
 - o estado válido é o do nosso banco;
 - o **formato do webhook** é desta aplicação, não do gateway;
-- o **simulador** (`ENABLE_SIMULATOR=true`) faz o papel do gateway: executa `approve`, `decline` ou `cancel` nele e envia o webhook assinado para a própria API. Os botões "Aprovar", "Recusar" e "Cancelar" da loja usam essa rota. Quem chama o simulador consegue aprovar pagamentos, então ele não deve ser ligado em produção;
+- o **simulador** (`ENABLE_SIMULATOR=true`) faz o papel do gateway: executa `approve`, `decline` ou `cancel` nele e envia o webhook assinado para a própria API. Os botões "Aprovar", "Recusar" e "Cancelar" da loja usam essa rota, no Pix e no cartão. Quem chama o simulador consegue aprovar pagamentos, então ele não deve ser ligado em produção;
 - as listas "O que você recebe" e as capas da loja são textos e desenhos de exemplo.
 
 ## Segurança
 
 - O token do gateway e o segredo do webhook ficam só no servidor, em variáveis de ambiente.
 - O preço nunca vem do navegador.
+- Do cartão, a API só recebe e guarda a bandeira e os 4 últimos dígitos.
 - `Idempotency-Key` e trava de linha no pedido evitam cobrança duplicada.
 - Webhook com HMAC, limite de 5 minutos, evento processado uma vez, valor conferido, e pagamento finalizado não muda.
 - Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos. A contagem fica em memória. No Docker, o nginx da loja informa o IP do visitante, e a API só aceita essa informação quando a chamada vem dele.
@@ -214,7 +228,7 @@ Sem login e sem histórico de pedidos.
 
 - Se um produto for retirado da loja com o checkout aberto, o pedido é recusado até a página ser recarregada.
 - Se o pagamento for recusado ou cancelado, o carrinho já foi esvaziado: é preciso escolher os produtos de novo.
-- Fora do `localhost`, a loja precisa de HTTPS para gerar o Pix (o navegador só libera a geração da chave de idempotência em endereço seguro).
+- Fora do `localhost`, a loja precisa de HTTPS para criar o pagamento (o navegador só libera a geração da chave de idempotência em endereço seguro).
 
 ### Alertas do `npm install`
 
@@ -257,7 +271,7 @@ Com os quatro configurados, cada push na `main` que passar no CI envia o código
 
 ### Simulador no ambiente publicado
 
-O sandbox do gateway não permite pagar o Pix. Com `ENABLE_SIMULATOR=false` (padrão), nenhum pedido chega a "pago". Com `true`, qualquer visitante aprova ou recusa pagamentos de teste. Como nenhum valor é cobrado, ligar faz sentido em um ambiente de demonstração com dados fictícios, e nunca em um com cobrança real. Para os botões aparecerem, a loja também precisa de `VITE_ENABLE_SIMULATOR=true`.
+O sandbox do gateway não permite pagar o Pix nem cobrar um cartão. Com `ENABLE_SIMULATOR=false` (padrão), nenhum pedido chega a "pago". Com `true`, qualquer visitante aprova ou recusa pagamentos de teste. Como nenhum valor é cobrado, ligar faz sentido em um ambiente de demonstração com dados fictícios, e nunca em um com cobrança real. Para os botões aparecerem, a loja também precisa de `VITE_ENABLE_SIMULATOR=true`.
 
 ## Testes
 
@@ -290,7 +304,7 @@ A lista fica em `backend/src/database/seedProducts.ts`. O seed só cria o que fa
 
 **Onde foi usada:** em todas as etapas. Ela leu o desafio e a documentação do gateway, propôs o plano, escreveu o código da API e da loja, os testes, o seed, a configuração do Docker e esta documentação.
 
-**O que eu decidi:** as tecnologias (Prisma, Tailwind e shadcn-vue), manter o código simples e organizado por módulos, tomando como referência projetos meus, o carrinho com vários produtos, o visual de loja e o catálogo com pelo menos 12 produtos.
+**O que eu decidi:** as tecnologias (Prisma, Tailwind e shadcn-vue), manter o código simples e organizado por módulos, tomando como referência projetos meus, o carrinho com vários produtos, o pagamento com cartão de crédito e débito, o visual de loja e o catálogo com pelo menos 12 produtos.
 
 **Como foi validado:**
 
