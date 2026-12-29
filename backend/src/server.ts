@@ -1,7 +1,9 @@
 import cors from 'cors'
 import express from 'express'
 import morgan from 'morgan'
+import swaggerUi from 'swagger-ui-express'
 import { env } from './config/env.js'
+import { openapi } from './docs/openapi.js'
 import { errorHandler } from './middlewares/errorHandler.js'
 import apiRouter from './routes/api.routes.js'
 
@@ -11,6 +13,10 @@ app.use(cors({ origin: env.CORS_ORIGIN }))
 if (env.NODE_ENV !== 'test') app.use(morgan('dev'))
 // guarda o corpo original, necessário para conferir a assinatura do webhook
 app.use(express.json({ limit: '32kb', verify: (req, _res, body) => void ((req as express.Request).rawBody = body) }))
+
+// documentação da API
+app.get('/api/docs.json', (_req, res) => void res.json(openapi))
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openapi))
 
 app.use('/api', apiRouter)
 
