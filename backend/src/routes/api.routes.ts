@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { prisma } from '../database/prisma.js'
+import orderRoutes from '../modules/orders/router.js'
 import productRoutes from '../modules/products/router.js'
 
 const apiRouter = Router()
@@ -11,5 +12,6 @@ apiRouter.get('/health', async (_req, res) => {
 })
 
 apiRouter.use('/products', productRoutes)
+apiRouter.use('/orders', orderRoutes)
 
 export default apiRouter

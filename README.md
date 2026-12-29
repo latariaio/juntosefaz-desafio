@@ -34,6 +34,12 @@ npm run dev
 | GET | /api/health | API e banco no ar |
 | GET | /api/products | Lista os produtos |
 | GET | /api/products/:slug | Detalhe de um produto |
+| POST | /api/orders | Cria um pedido (o preço vem do banco) |
+| GET | /api/orders/:id | Andamento de um pedido |
+
+```bash
+curl -X POST http://localhost:3000/api/orders -H 'Content-Type: application/json' -d '{"product_slug":"ebook-node","customer_name":"Maria Teste","customer_email":"maria@example.com"}'
+```
 
 Respostas com sucesso vêm em `{ "data": ... }` e erros em `{ "status": ..., "message": ... }`.
 
