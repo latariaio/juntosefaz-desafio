@@ -23,7 +23,8 @@ const limiter = (limit: number) =>
     legacyHeaders: false,
     message: { status: 429, message: 'Muitas requisições. Aguarde um minuto.' },
     keyGenerator: async (req) => ipKeyGenerator(await clientIp(req)),
-    skip: () => env.NODE_ENV === 'test',
+    // a checagem de saúde fica de fora: monitoramento não pode receber 429
+    skip: (req) => env.NODE_ENV === 'test' || req.path === '/health',
   })
 
 // geral: folgado, porque a loja consulta o pedido a cada poucos segundos

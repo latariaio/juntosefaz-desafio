@@ -217,7 +217,7 @@ O sandbox do gateway **não guarda estado** (a consulta sempre volta `pending`),
 - Do cartão, a API só recebe e guarda a bandeira e os 4 últimos dígitos.
 - `Idempotency-Key` e trava de linha no pedido evitam cobrança duplicada.
 - Webhook com HMAC, limite de 5 minutos, evento processado uma vez, valor conferido, e pagamento finalizado não muda.
-- Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos. A contagem fica em memória. No Docker, o nginx da loja informa o IP do visitante, e a API só aceita essa informação quando a chamada vem dele.
+- Limite por IP e por minuto: 300 requisições, e 30 para criar pedidos ou pagamentos (o `/api/health` não conta). A contagem fica em memória. No Docker, o nginx da loja informa o IP do visitante, e a API só aceita essa informação quando a chamada vem dele.
 - Cabeçalhos de segurança com Helmet, e CORS liberado só para o endereço da loja (`CORS_ORIGIN`).
 - Entradas validadas, corpo limitado a 32 KB e erros internos não vão para o cliente.
 - A consulta do pedido não devolve nome nem e-mail.

@@ -39,6 +39,13 @@ test('envia cabeçalhos de segurança e não anuncia o Express', async () => {
   expect(headers['x-powered-by']).toBeUndefined()
 })
 
+test('a checagem de saúde não conta no limite de requisições', async () => {
+  env.NODE_ENV = 'development'
+
+  expect((await request(app).get('/api/health')).headers['ratelimit']).toBeUndefined()
+  expect((await request(app).get('/api/products')).headers['ratelimit']).toBeDefined()
+})
+
 test('o preflight da loja é aceito e não conta no limite de requisições', async () => {
   env.NODE_ENV = 'development'
   const preflight = () =>
