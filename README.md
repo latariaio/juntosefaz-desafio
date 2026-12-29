@@ -197,7 +197,7 @@ O corpo de `POST /api/payments` aceita `method` (`PIX`, que é o padrão, `CREDI
 ```
 
 - O número completo, a validade e o CVV ficam no navegador. A API recusa campos a mais em `card` e não guarda esses dados.
-- Um pedido tem no máximo um pagamento pendente. Ao trocar a forma, o anterior é cancelado no gateway antes. Uma aprovação atrasada dele é ignorada e registrada no log, para conferência de estorno.
+- Um pedido tem no máximo um pagamento pendente. Ao trocar a forma, o anterior é cancelado no gateway antes. Uma aprovação atrasada dele é ignorada e registrada no log, para conferência de estorno, e um aviso de cancelamento dele não cancela o pedido.
 - Não há parcelamento.
 
 ### O que é simulado (mock)

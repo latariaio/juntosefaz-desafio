@@ -15,7 +15,7 @@ export function applyEvent(
     await tx.$queryRaw`SELECT id FROM orders WHERE id = ${payment.order_id} FOR UPDATE`
     const current = await tx.payments.findUniqueOrThrow({
       where: { id: payment.id },
-      select: { status: true },
+      select: { status: true, replaced_at: true },
     })
     const ignored = { processed: false, status: current.status }
 
@@ -33,7 +33,10 @@ export function applyEvent(
     })
     if (!count) return ignored
 
-    await tx.orders.update({ where: { id: payment.order_id }, data: { status: next.order } })
+    // cancelamento pedido pela própria troca de forma: encerra só a cobrança, o pedido continua
+    if (!(next.order === 'CANCELLED' && current.replaced_at)) {
+      await tx.orders.update({ where: { id: payment.order_id }, data: { status: next.order } })
+    }
     return { processed: true, status: next.payment }
   }, { maxWait: 10_000, timeout: 10_000 })
 }

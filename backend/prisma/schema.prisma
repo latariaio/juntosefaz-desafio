@@ -93,6 +93,8 @@ model Payments {
   card_brand      String?
   card_last4      String?
   pix_code        String?
+  // marcado quando a troca de forma pede o cancelamento desta cobrança no gateway
+  replaced_at     DateTime?
   status          PaymentStatus @default(PENDING)
 
   created_at DateTime  @default(now())

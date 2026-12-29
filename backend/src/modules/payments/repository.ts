@@ -102,6 +102,10 @@ export function findPendingPayment(orderId: string) {
   })
 }
 
+export function markReplaced(id: string, replaced_at: Date | null) {
+  return prisma.payments.update({ where: { id }, data: { replaced_at } })
+}
+
 export function findPaymentByKey(idempotencyKey: string) {
   return prisma.payments.findUnique({ where: { idempotency_key: idempotencyKey }, select: { id: true } })
 }

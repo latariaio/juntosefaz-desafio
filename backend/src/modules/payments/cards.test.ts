@@ -203,3 +203,34 @@ test('webhook chegando junto com a troca de forma não trava o banco', async () 
     expect([hook.status, change.status]).not.toContain(500)
   }
 }, 30_000)
+
+test('o aviso de cancelamento da cobrança trocada não cancela o pedido', async () => {
+  const orderId = await createOrder()
+  const pix = (await pay(orderId)).body.data
+  // um gateway real avisaria o cancelamento antes de a troca terminar
+  sendAction.mockImplementation(async () => void (await webhook(pix.id, 'cancelled')))
+
+  expect((await pay(orderId, credit)).status).toBe(201)
+  expect(await paymentStatus(pix.id)).toBe('CANCELLED')
+  expect(await orderStatus(orderId)).toBe('PENDING')
+})
+
+test('aprovação que chega durante a troca vale, e nada novo é cobrado', async () => {
+  const orderId = await createOrder()
+  const pix = (await pay(orderId)).body.data
+  sendAction.mockImplementation(async () => void (await webhook(pix.id, 'approved')))
+
+  expect((await pay(orderId, credit)).status).toBe(409)
+  expect(await orderStatus(orderId)).toBe('PAID')
+  expect(createCard).not.toHaveBeenCalled()
+})
+
+test('se a troca falhar no gateway, um cancelamento posterior ainda cancela o pedido', async () => {
+  const orderId = await createOrder()
+  const pix = (await pay(orderId)).body.data
+  sendAction.mockRejectedValue(new HttpError(502, 'Falha no gateway.'))
+  await pay(orderId, credit)
+  await webhook(pix.id, 'cancelled')
+
+  expect(await orderStatus(orderId)).toBe('CANCELLED')
+})

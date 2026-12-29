@@ -35,7 +35,14 @@ async function cancelOtherMethod({ order_id, method }: CreatePaymentDTO, idempot
   // chave repetida não troca nada: a reserva decide o que responder
   if (await repository.findPaymentByKey(idempotencyKey)) return
 
-  await gateway.sendPaymentAction(pending.gateway_id, 'cancel', pending.method)
+  // marcado antes: o aviso de cancelamento do gateway pode chegar durante a chamada
+  await repository.markReplaced(pending.id, new Date())
+  try {
+    await gateway.sendPaymentAction(pending.gateway_id, 'cancel', pending.method)
+  } catch (error) {
+    await repository.markReplaced(pending.id, null)
+    throw error
+  }
   return pending.id
 }
 
