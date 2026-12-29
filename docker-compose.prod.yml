@@ -1,0 +1,59 @@
+# API e banco no servidor. A loja é publicada à parte (repositório do front-end).
+# As variáveis vêm do arquivo .env ao lado deste: veja deploy/.env.example
+name: loja-testes
+
+services:
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://loja:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}@db:5432/loja
+      PORT: 3000
+      CORS_ORIGIN: ${CORS_ORIGIN:?defina CORS_ORIGIN no .env}
+      # o Caddy informa o IP do visitante; usado no limite de requisições
+      PROXY_HOST: caddy
+    ports:
+      # só na própria máquina: de fora, o acesso é pelo proxy com HTTPS
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      retries: 20
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: loja
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: loja
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "loja"]
+      interval: 3s
+      retries: 10
+
+  # HTTPS com certificado automático. Ligado com COMPOSE_PROFILES=https no .env
+  caddy:
+    profiles: [https]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-localhost}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  caddy_data:

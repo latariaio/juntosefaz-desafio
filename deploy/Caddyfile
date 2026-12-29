@@ -1,0 +1,7 @@
+# o Caddy pede o certificado HTTPS do domínio sozinho
+{$API_DOMAIN} {
+	reverse_proxy api:3000 {
+		# substitui o que o visitante tiver enviado
+		header_up X-Real-IP {remote_host}
+	}
+}

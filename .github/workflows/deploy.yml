@@ -1,0 +1,64 @@
+name: Deploy (testes)
+
+# roda só depois que o CI da main termina
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-testes
+  cancel-in-progress: false
+
+jobs:
+  lightsail:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+    steps:
+      # sem os segredos, o deploy é pulado sem falhar
+      - id: config
+        run: |
+          if [ -n "$DEPLOY_HOST" ] && [ -n "$DEPLOY_USER" ] && [ -n "$DEPLOY_SSH_KEY" ] && [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Deploy não configurado: veja o README."
+          fi
+
+      - if: steps.config.outputs.ready
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - if: steps.config.outputs.ready
+        name: Prepara o SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - if: steps.config.outputs.ready
+        name: Envia o código
+        run: |
+          git archive HEAD backend deploy docker-compose.prod.yml |
+            ssh -i ~/.ssh/deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+              'mkdir -p ~/loja-testes && cd ~/loja-testes && rm -rf backend deploy && tar -x'
+
+      # as migrations e o seed rodam quando o contêiner da API sobe
+      - if: steps.config.outputs.ready
+        name: Sobe a nova versão
+        run: |
+          ssh -i ~/.ssh/deploy "$DEPLOY_USER@$DEPLOY_HOST" \
+            'cd ~/loja-testes && docker compose -f docker-compose.prod.yml up -d --build --force-recreate --wait --remove-orphans'
