@@ -7,12 +7,17 @@ function required(name: string): string {
   return value
 }
 
+const PORT = Number(process.env.PORT ?? 3000)
+
 export const env = {
   NODE_ENV: process.env.NODE_ENV ?? 'development',
-  PORT: Number(process.env.PORT ?? 3000),
+  PORT,
   CORS_ORIGIN: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   DATABASE_URL: required('DATABASE_URL'),
   GATEWAY_URL: process.env.GATEWAY_URL ?? 'https://www.juntosefaz.com.br/gateway/api/v1',
   TOKEN_GATEWAY: required('TOKEN_GATEWAY'),
   WEBHOOK_SECRET: required('WEBHOOK_SECRET'),
+  // desligado por padrão: quem pode chamar o simulador consegue aprovar pagamentos
+  ENABLE_SIMULATOR: process.env.ENABLE_SIMULATOR === 'true',
+  WEBHOOK_URL: process.env.WEBHOOK_URL ?? `http://127.0.0.1:${PORT}/api/webhooks/gateway`,
 }

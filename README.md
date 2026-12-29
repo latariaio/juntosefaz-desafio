@@ -41,6 +41,7 @@ npm run dev
 | POST | /api/payments | Gera o Pix do pedido (cabeçalho `Idempotency-Key`) |
 | GET | /api/payments/:id | Estado do pagamento |
 | POST | /api/webhooks/gateway | Recebe o resultado do pagamento (assinado) |
+| POST | /api/simulator/payments/:id | **Mock**: aprova, recusa ou cancela um pagamento |
 
 ```bash
 curl -X POST http://localhost:3000/api/orders -H 'Content-Type: application/json' -d '{"product_slug":"ebook-node","customer_name":"Maria Teste","customer_email":"maria@example.com"}'
@@ -66,3 +67,11 @@ O webhook usa um formato próprio desta aplicação:
 - Cabeçalhos `X-Webhook-Timestamp` (segundos) e `X-Webhook-Signature` (HMAC-SHA256 de `timestamp.corpo` com `WEBHOOK_SECRET`, em hexadecimal).
 - Corpo `{ "event_id", "gateway_id", "status", "amount_cents" }`, com `status` igual a `approved`, `declined`, `failed` ou `cancelled`.
 - Evento repetido não é processado de novo, pagamento finalizado não muda de estado e valor diferente do cobrado é recusado.
+
+### Simulador (mock)
+
+Como o sandbox não envia webhooks, com `ENABLE_SIMULATOR=true` a API faz esse papel: executa a ação no gateway (`approve`, `decline` ou `cancel`) e envia o webhook assinado para si mesma. Desligado por padrão, pois quem o chama consegue aprovar pagamentos.
+
+```bash
+curl -X POST http://localhost:3000/api/simulator/payments/ID_DO_PAGAMENTO -H 'Content-Type: application/json' -d '{"action":"approve"}'
+```
