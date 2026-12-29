@@ -6,6 +6,7 @@ const product = {
   name: 'E-book: APIs com Node.js',
   description: 'Guia prático de APIs REST com Express.',
   price_cents: 3990,
+  category: 'E-books',
 }
 
 const order = {
@@ -45,6 +46,14 @@ const path = (name: string, example: string) => ({
   schema: { type: 'string' },
   example,
 })
+const query = (name: string, description: string, example: string) => ({
+  name,
+  in: 'query',
+  required: false,
+  description,
+  schema: { type: 'string' },
+  example,
+})
 const header = (name: string, description: string, example: string) => ({
   name,
   in: 'header',
@@ -74,7 +83,15 @@ export const openapi = {
       get: { tags: ['Saúde'], summary: 'API e banco no ar', responses: { 200: ok('No ar', { status: 'ok' }) } },
     },
     '/products': {
-      get: { tags: ['Produtos'], summary: 'Lista os produtos', responses: { 200: ok('Produtos ativos', [product]) } },
+      get: {
+        tags: ['Produtos'],
+        summary: 'Lista os produtos, com busca e filtro por categoria',
+        parameters: [
+          query('search', 'Parte do nome ou da descrição, sem diferenciar acento e maiúsculas.', 'node'),
+          query('category', 'Nome exato da categoria.', 'E-books'),
+        ],
+        responses: { 200: ok('Produtos ativos', [product]), 400: invalid('search', 'Busca muito longa.') },
+      },
     },
     '/products/{slug}': {
       get: {

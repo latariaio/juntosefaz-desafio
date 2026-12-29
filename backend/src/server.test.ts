@@ -62,7 +62,7 @@ describe('produtos (usa os dados do seed)', () => {
 
     expect(res.status).toBe(200)
     expect(res.body.data.length).toBeGreaterThanOrEqual(12)
-    expect(Object.keys(res.body.data[0]).sort()).toEqual(['description', 'id', 'name', 'price_cents', 'slug'])
+    expect(Object.keys(res.body.data[0]).sort()).toEqual(['category', 'description', 'id', 'name', 'price_cents', 'slug'])
   })
 
   test('mostra um produto pelo slug', async () => {

@@ -30,6 +30,7 @@ model Products {
   name        String
   description String
   price_cents Int
+  category    String @default("Outros")
 
   created_at DateTime  @default(now())
   updated_at DateTime  @updatedAt

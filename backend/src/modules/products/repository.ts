@@ -1,10 +1,14 @@
 import { prisma } from '../../database/prisma.js'
 
 // só os campos que a loja pode mostrar
-const publicFields = { id: true, slug: true, name: true, description: true, price_cents: true }
+const publicFields = { id: true, slug: true, name: true, description: true, price_cents: true, category: true }
 
-export function findActiveProducts() {
-  return prisma.products.findMany({ where: { deleted_at: null }, select: publicFields, orderBy: { name: 'asc' } })
+export function findActiveProducts(category?: string) {
+  return prisma.products.findMany({
+    where: { deleted_at: null, category },
+    select: publicFields,
+    orderBy: { name: 'asc' },
+  })
 }
 
 export function findActiveProductBySlug(slug: string) {
