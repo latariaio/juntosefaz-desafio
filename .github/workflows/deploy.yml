@@ -54,11 +54,11 @@ jobs:
         run: |
           git archive HEAD backend deploy docker-compose.prod.yml |
             ssh -i ~/.ssh/deploy "$DEPLOY_USER@$DEPLOY_HOST" \
-              'mkdir -p ~/loja-testes && cd ~/loja-testes && rm -rf backend deploy && tar -x'
+              'mkdir -p /opt/app/juntosefaz-desafio && cd /opt/app/juntosefaz-desafio && rm -rf backend deploy && tar -x'
 
       # as migrations e o seed rodam quando o contêiner da API sobe
       - if: steps.config.outputs.ready
         name: Sobe a nova versão
         run: |
           ssh -i ~/.ssh/deploy "$DEPLOY_USER@$DEPLOY_HOST" \
-            'cd ~/loja-testes && docker compose -f docker-compose.prod.yml up -d --build --force-recreate --wait --remove-orphans'
+            'cd /opt/app/juntosefaz-desafio && docker compose -f docker-compose.prod.yml up -d --build --force-recreate --wait --remove-orphans'

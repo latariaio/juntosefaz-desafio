@@ -244,17 +244,18 @@ A loja vai para o Cloudflare Workers e a API, com o banco, para um servidor AWS 
 
 ```
 navegador -> loja (Cloudflare Workers)
-          -> API (HTTPS, Caddy) -> Express -> PostgreSQL   (docker-compose.prod.yml)
+          -> API (HTTPS, Caddy já existente) -> Express -> PostgreSQL   (docker-compose.prod.yml)
 ```
 
 ### No servidor (uma vez)
 
 1. Instalar o Docker com o plugin Compose, e dar ao usuário do deploy permissão para usá-lo (grupo `docker`). O build roda no servidor, então reserve ao menos 1 GB de memória livre ou crie swap.
-2. No firewall do Lightsail, liberar as portas 80 e 443. O banco não é exposto.
+2. No firewall do Lightsail, liberar as portas 80 e 443. O banco e a API não publicam porta.
 3. Apontar o domínio da API para o IP fixo do servidor. Se o DNS for no Cloudflare, deixe o registro como **DNS only**: com o proxy ligado, o limite de requisições passaria a contar o IP do Cloudflare.
-4. Criar `~/loja-testes/.env` a partir de [`deploy/.env.example`](deploy/.env.example). Nele ficam o domínio, o endereço da loja (`CORS_ORIGIN`), a senha do banco, o token do gateway e o segredo do webhook.
+4. Criar a pasta `/opt/app/juntosefaz-desafio`, com o usuário do deploy como dono (`sudo install -d -o $USER -g $USER /opt/app/juntosefaz-desafio`), e nela o arquivo `.env`, a partir de [`deploy/.env.example`](deploy/.env.example). Nele ficam o nome do contêiner do Caddy (`PROXY_HOST`), o endereço da loja (`CORS_ORIGIN`), a senha do banco, o token do gateway e o segredo do webhook.
+5. Acrescentar o bloco de [`deploy/Caddyfile`](deploy/Caddyfile), com o seu domínio, ao Caddyfile do Caddy e recarregá-lo.
 
-Se o servidor já tiver um proxy nas portas 80 e 443, deixe `COMPOSE_PROFILES` vazio e aponte o proxy para `127.0.0.1:3000` (ou `API_PORT`). Nesse caso, todos os visitantes dividem o mesmo limite de requisições.
+O servidor precisa ter um Caddy em contêiner, ligado a uma rede do Docker chamada `proxy`. A API entra nessa rede como `loja-api`.
 
 ### No GitHub
 
