@@ -13,11 +13,11 @@ Loja de produtos digitais (e-books, cursos, templates) feita para o desafio de D
 
 | O quê | Endereço |
 | --- | --- |
-| Loja | _ainda não publicado_ |
-| API | _ainda não publicado_ |
-| Documentação (Swagger) | _ainda não publicado_ |
+| Loja | https://demo.juntosefazdesafio.mtths.com.br |
+| API | https://demo-api.juntosefazdesafio.mtths.com.br/api |
+| Documentação (Swagger) | https://demo-api.juntosefazdesafio.mtths.com.br/api/docs |
 
-Enquanto isso, o projeto roda localmente (veja [Como rodar](#como-rodar)). Para publicar, veja [Publicação](#publicação-ambiente-de-testes).
+**É uma demonstração: use apenas dados fictícios. Nenhum valor é cobrado.** Para rodar na sua máquina, veja [Como rodar](#como-rodar); para publicar, [Publicação](#publicação-ambiente-de-testes).
 
 ## Tecnologias e por que
 
