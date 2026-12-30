@@ -303,15 +303,37 @@ A lista fica em `backend/src/database/seedProducts.ts`. O seed só cria o que fa
 
 ## Uso de inteligência artificial
 
-**Ferramenta:** Claude Code (Anthropic).
+Conduzi este projeto de ponta a ponta: defini a stack e a arquitetura, direcionei o desenvolvimento, testei, decidi o que corrigir e coloquei o sistema no ar. Usei o **Claude Code** (Anthropic) como assistente de programação.
 
-**Onde foi usada:** em todas as etapas. Ela leu o desafio e a documentação do gateway, propôs o plano, escreveu o código da API e da loja, os testes, o seed, a configuração do Docker e esta documentação.
+### Meu papel
 
-**O que eu decidi:** as tecnologias (Prisma, Tailwind e shadcn-vue), manter o código simples e organizado por módulos, tomando como referência projetos meus, o carrinho com vários produtos, o pagamento com cartão de crédito e débito, o visual de loja e o catálogo com pelo menos 12 produtos.
+**Stack e arquitetura**
 
-**Como foi validado:**
+- Decidi por Node.js com **Express** e **PostgreSQL** na API, com **Prisma** como ORM, e por **Vue** com Tailwind e shadcn-vue na loja.
+- Defini a organização do código por módulos, com base em projetos meus, e a regra de manter tudo simples.
+- Separei o front-end e a API em dois repositórios, com commits pequenos e por módulo.
+- Desenhei a publicação: loja no Cloudflare Workers, API e banco no meu servidor na AWS Lightsail e CI/CD nos dois.
 
-- testes automatizados da API e das regras da loja, e verificação de tipos no build;
-- chamadas reais ao sandbox do gateway;
-- testes no navegador feitos com a ferramenta;
-- meus testes e minha aprovação antes dos commits.
+**Produto**
+
+- Li a documentação do gateway, identifiquei o recurso de Pix (`/payments`) e o de cartão (`/cards`) e defini o pagamento por Pix, crédito ou débito.
+- Defini o fluxo do cartão: depois de enviar os dados, a tela mostra só aprovar, recusar e cancelar.
+- Defini o carrinho com vários produtos, o catálogo com pelo menos 12 itens, a busca e as categorias no servidor e o simulador ligado na demonstração.
+
+**Qualidade**
+
+- Li o código depois de cada ajuste ou revisão e pedi as correções necessárias.
+- Testei a loja e encontrei problemas, como o QR Code do Pix aparecendo no pagamento com cartão.
+- Criei agentes revisores para o back-end, o front-end e a avaliação geral.
+- Organizei três rodadas de testes e, a cada uma, avaliei o projeto por pontos (nota de 1 a 10) e por nível de gravidade dos problemas, decidindo o que corrigir.
+- Depois das rodadas de testes, decidi reforçar a proteção contra cobrança duplicada e incluir o limite de requisições.
+- Aprovei os commits.
+
+**Infraestrutura**
+
+- Configurei o servidor, com o Caddy em Docker na rede `proxy`, o DNS e os subdomínios.
+- Criei uma chave SSH exclusiva para o deploy, cadastrei os segredos no GitHub e as variáveis de build no Cloudflare.
+
+### Papel da IA
+
+A partir dessas definições, a IA escreveu o código, os testes, o seed, a configuração do Docker e do deploy e a documentação, e apoiou as revisões de qualidade e os testes no navegador. A validação inclui testes automatizados, verificação de tipos no build, chamadas reais ao sandbox do gateway e meus testes na loja.
